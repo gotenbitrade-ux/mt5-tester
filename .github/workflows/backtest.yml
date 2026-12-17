@@ -1,14 +1,49 @@
-name: XAUUSD grid backtest
+name: XAUUSD rolling grid tick backtest
 on:
-  workflow_dispatch:
   push:
-    paths: ["backtest/**", ".github/workflows/backtest.yml"]
+    paths:
+      - "backtest/**"
+      - ".github/workflows/backtest.yml"
+permissions:
+  contents: read
 jobs:
-  run:
+  backtest:
     runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      FROM_DATE: "2026-11-16"
+      TO_DATE: "2026-12-16"
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: python backtest/grid_sim.py backtest/sample_xauusd.csv
+      - name: Download XAUUSD bid/ask ticks from Dukascopy
+        run: >-
+          npx --yes dukascopy-node
+          -i xauusd -from "$FROM_DATE" -to "$TO_DATE"
+          -t tick -f csv -dir backtest/data -fn xauusd-ticks
+          --batch-size 5 --batch-pause 1000 --retries 3 --cache
+      - name: Check downloaded ticks
+        run: test -s backtest/data/xauusd-ticks.csv
+      - name: Unit tests
+        run: python -m unittest discover -s backtest -p 'test_*.py' -v
+      - name: Run tick-level simulation
+        run: >-
+          python backtest/grid_sim.py backtest/data/xauusd-ticks.csv
+          --balance 1000 --lot 0.01 --levels 5
+          --pip-size 0.10 --step-pips 10 --contract-size 100
+          --commission 0 --slippage 0
+          --json-out backtest/results/report.json
+      - name: Render report
+        run: python backtest/render_summary.py backtest/results/report.json
+      - name: Add report to Actions summary
+        run: cat backtest/results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xauusd-grid-backtest-report
+          path: backtest/results/
+          if-no-files-found: error
