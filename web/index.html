@@ -20,13 +20,18 @@
       <h2>Mulai Backtest</h2>
       <p class="quick-intro">Pengaturan teknis sudah ditentukan. Tidak perlu mengisi parameter satu per satu.</p>
       <div class="quick-ea-row">
-        <div>
-          <label>EA YANG TERSEDIA UNTUK DIUJI</label>
-          <strong>XAU Grid Stop Scalper</strong>
-          <small>Versi 1.10 · Browser OHLC adapter</small>
+        <div class="quick-ea-current">
+          <label>EA YANG DIPILIH</label>
+          <strong id="selected-ea-name">XAU Grid Stop Scalper</strong>
+          <small id="selected-ea-meta">Versi 1.10 · Browser OHLC adapter</small>
         </div>
-        <span class="tag">READY</span>
+        <div class="quick-ea-actions">
+          <button type="button" class="btn" id="upload-custom-ea">↑ Upload Custom EA</button>
+          <span class="tag" id="selected-ea-status">READY</span>
+          <button type="button" class="text-link" id="reset-default-ea" hidden>Gunakan EA default</button>
+        </div>
       </div>
+      <p class="quick-upload-note" id="custom-ea-message">File .mq5 atau .ex5 akan disimpan di browser ini. Pengujian custom EA membutuhkan runner MT5 native.</p>
       <div class="quick-settings-row">
         <div class="quick-balance">
           <label for="balance">MODAL AWAL (USD)</label>
@@ -53,7 +58,7 @@
     <input id="ea-name" value="XAU Grid Stop Scalper">
     <input id="ea-version" value="1.10">
     <select id="strategy-engine"><option value="grid" selected>Rolling Grid Stop v1.10</option></select>
-    <input id="ea-file" type="file" accept=".mq5,.mqh">
+    <input id="ea-file" type="file" accept=".mq5,.ex5">
     <span id="ea-file-name">Internal preset</span>
     <input id="bt-symbol" value="XAUUSD">
     <select id="bt-timeframe"><option value="m5" selected>M5</option><option value="d1">D1</option></select>
