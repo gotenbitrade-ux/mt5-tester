@@ -317,13 +317,13 @@ function runGridModel(rows, config) {
   const account = config.account, cost = config.cost, strategy = config.strategy;
   const lot = account.lot, contract = account.contract;
   const from = new Date(config.market.from + 'T00:00:00Z').getTime();
-  const to = new Date(config.market.to + 'T00:00:00Z').getTime();
+  const to = new Date(config.market.to + 'T00:00:00Z').getTime() + 86400000;
   const data = rows.filter(row => row.timestamp >= from && row.timestamp < to);
   if (data.length < 10) throw new Error('Candle tidak cukup untuk periode tanggal pilihan.');
   let balance = account.balance, positions = [], buyStops = [], sellStops = [], trades = [], equityCurve = [];
   let ambiguous = 0, filtered = 0, maxPositions = 0, peakEquity = balance, maxDD = 0, maxDDPct = 0;
   let maxMargin = 0, totalCommission = 0, totalSwap = 0, grossProfit = 0, grossLoss = 0, wins = 0, losses = 0;
-  let stopped = false, previousDay = Math.floor(data[0].timestamp / 86400000);
+  let stopped = false, previousDay = Math.floor(data[0].timestamp / 86400000), lastProcessed = data[0];
 
   function openPosition(side, price, row, reason) {
     if (account.max_lots > 0 && (positions.length + 1) * lot > account.max_lots + 1e-9) return;
@@ -393,6 +393,7 @@ function runGridModel(rows, config) {
 
   data.forEach((row, index) => {
     if (stopped) return;
+    lastProcessed = row;
     if (index === 0) {
       openPosition('BUY', row.ask.open, row, 'initial_hedge');
       openPosition('SELL', row.bid.open, row, 'initial_hedge');
@@ -438,7 +439,7 @@ function runGridModel(rows, config) {
       equityCurve.push({ time: row.time, value: equity });
     }
   });
-  const last = data[data.length - 1];
+  const last = lastProcessed;
   let floatingEnd = floating(last);
   if (strategy.close_end === 'close' && positions.length) {
     positions.slice().forEach(position => closePosition(position, position.side === 'BUY' ? last.bid.close : last.ask.close, last, 'end_of_test'));
@@ -512,6 +513,8 @@ $('#backtest-form').addEventListener('submit', async event => {
     const summary = Object.assign({}, result);
     delete summary.config; delete summary.equity_curve; delete summary.trades;
     write('ea-lab-results', [summary].concat(list.filter(item => item.id !== result.id)).slice(0, 30));
+    const fullReports = read('ea-lab-full-reports', []);
+    write('ea-lab-full-reports', [result].concat(fullReports.filter(item => item.id !== result.id)).slice(0, 3));
     refreshSummary();
     showReport(result);
     const openButton = document.createElement('button');
@@ -546,7 +549,7 @@ function renderResults() {
   const rows = read('ea-lab-results', []);
   $('#result-count').textContent = rows.length;
   $('#results-table').innerHTML = rows.length ? rows.map(result =>
-    '<tr><td>' + esc(result.id) + '</td><td>' + esc(result.ea.name) + ' / ' + esc(result.ea.version) +
+    '<tr class="result-row" data-result-id="' + esc(result.id) + '"><td>' + esc(result.id) + '</td><td>' + esc(result.ea.name) + ' / ' + esc(result.ea.version) +
     '</td><td>' + new Date(result.start).toISOString().slice(0, 10) + ' — ' + new Date(result.end).toISOString().slice(0, 10) +
     '</td><td>' + result.trades_count + '</td><td class="' + (result.net_profit >= 0 ? 'positive' : 'negative') + '">' +
     usd(result.net_profit) + '</td><td>' + pct(result.return_pct) + '</td><td>' +
@@ -554,6 +557,12 @@ function renderResults() {
     '</td><td class="negative">' + result.max_dd_pct.toFixed(1) + '%</td><td>' +
     new Date(result.created_at).toLocaleString('id-ID') + '</td></tr>').join('') :
     '<tr><td colspan="9" class="empty">Belum ada hasil pengujian.</td></tr>';
+  $('.result-row').forEach(row => row.addEventListener('click', () => {
+    const id = row.dataset.resultId;
+    const report = read('ea-lab-full-reports', []).find(item => item.id === id);
+    if (report) { S.last = report; showReport(report); $('#result-detail').scrollIntoView({ behavior: 'smooth' }); }
+    else toast('Laporan lengkap tidak ditemukan di browser ini.', 'error');
+  }));
 }
 $('#clear-results').addEventListener('click', () => {
   if (!confirm('Hapus ringkasan pengujian lokal?')) return;
