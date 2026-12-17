@@ -1,0 +1,155 @@
+name: XAUUSD five-year historical data
+
+on:
+  push:
+    branches:
+      - main
+      - feature/ea-testing-web
+    paths:
+      - ".github/workflows/xauusd-history.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "23 22 * * 0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xauusd-five-year-history
+  cancel-in-progress: false
+
+jobs:
+  download-five-year-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    env:
+      FROM_DATE: "2021-12-17"
+      DATA_DIR: "web/data"
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Prepare workspace
+        run: mkdir -p "$DATA_DIR/raw"
+
+      - name: Download five-year XAUUSD M5 BID candles
+        run: >-
+          npx --yes dukascopy-node
+          -i xauusd -from "$FROM_DATE" -to now
+          -t m5 -p bid -f csv
+          -dir "$DATA_DIR/raw" -fn xauusd-m5-bid
+          --batch-size 5 --batch-pause 1200 --retries 5 --cache
+
+      - name: Download five-year XAUUSD M5 ASK candles
+        run: >-
+          npx --yes dukascopy-node
+          -i xauusd -from "$FROM_DATE" -to now
+          -t m5 -p ask -f csv
+          -dir "$DATA_DIR/raw" -fn xauusd-m5-ask
+          --batch-size 5 --batch-pause 1200 --retries 5 --cache
+
+      - name: Download five-year XAUUSD D1 BID candles
+        run: >-
+          npx --yes dukascopy-node
+          -i xauusd -from "$FROM_DATE" -to now
+          -t d1 -p bid -f csv
+          -dir "$DATA_DIR/raw" -fn xauusd-d1-bid
+          --batch-size 5 --batch-pause 1200 --retries 5 --cache
+
+      - name: Download five-year XAUUSD D1 ASK candles
+        run: >-
+          npx --yes dukascopy-node
+          -i xauusd -from "$FROM_DATE" -to now
+          -t d1 -p ask -f csv
+          -dir "$DATA_DIR/raw" -fn xauusd-d1-ask
+          --batch-size 5 --batch-pause 1200 --retries 5 --cache
+
+      - name: Compress and validate BID / ASK files
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv
+          import datetime
+          import glob
+          import gzip
+          import json
+          import os
+          import shutil
+
+          base = "web/data"
+          raw = os.path.join(base, "raw")
+          specs = {
+              "xauusd-m5-bid": "xauusd-m5-bid.csv.gz",
+              "xauusd-m5-ask": "xauusd-m5-ask.csv.gz",
+              "xauusd-d1-bid": "xauusd-d1-bid.csv.gz",
+              "xauusd-d1-ask": "xauusd-d1-ask.csv.gz",
+          }
+          manifest_files = {}
+          counts = {}
+
+          for prefix, output_name in specs.items():
+              candidates = sorted(glob.glob(os.path.join(raw, prefix + "*.csv")))
+              if not candidates:
+                  raise SystemExit("Missing CSV output for " + prefix)
+              source = candidates[-1]
+              if os.path.getsize(source) == 0:
+                  raise SystemExit("Empty downloaded file: " + source)
+
+              target = os.path.join(base, output_name)
+              with open(source, "rb") as source_stream:
+                  with gzip.open(target, "wb", compresslevel=1) as target_stream:
+                      shutil.copyfileobj(source_stream, target_stream, length=1024 * 1024)
+
+              with gzip.open(target, "rt", encoding="utf-8-sig", newline="") as stream:
+                  reader = csv.DictReader(stream)
+                  required = {"timestamp", "open", "high", "low", "close"}
+                  if not reader.fieldnames or not required.issubset(set(reader.fieldnames)):
+                      raise SystemExit("Unexpected CSV columns in " + output_name + ": " + str(reader.fieldnames))
+                  count = sum(1 for _ in reader)
+
+              if count == 0:
+                  raise SystemExit("No candle rows in " + output_name)
+              counts[prefix] = count
+              manifest_files[output_name] = {
+                  "rows": count,
+                  "bytes": os.path.getsize(target)
+              }
+              print(output_name + ": " + str(count) + " bars; " + str(os.path.getsize(target)) + " bytes")
+
+          if counts["xauusd-m5-bid"] != counts["xauusd-m5-ask"]:
+              raise SystemExit("M5 BID / ASK row counts differ.")
+          if counts["xauusd-d1-bid"] != counts["xauusd-d1-ask"]:
+              raise SystemExit("D1 BID / ASK row counts differ.")
+
+          manifest = {
+              "symbol": "XAUUSD",
+              "provider": "Dukascopy via dukascopy-node",
+              "from": os.environ["FROM_DATE"],
+              "generated_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+              "timezone": "UTC",
+              "timeframes": ["m5", "d1"],
+              "files": manifest_files
+          }
+          with open(os.path.join(base, "manifest.json"), "w", encoding="utf-8") as output:
+              json.dump(manifest, output, indent=2)
+          print(json.dumps(manifest, indent=2))
+          shutil.rmtree(raw)
+          PY
+
+      - name: Commit refreshed historical data
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/*.csv.gz web/data/manifest.json
+          if git diff --cached --quiet; then
+            echo "No historical data changes."
+            exit 0
+          fi
+          git commit -m "data: refresh five-year XAUUSD bid ask history"
+          git push origin "$GITHUB_REF_NAME"
