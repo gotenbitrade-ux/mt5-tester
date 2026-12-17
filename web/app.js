@@ -324,7 +324,7 @@ function saveCustomEAFile(file) {
       const tx = db.transaction('ea-files', 'readwrite');
       tx.objectStore('ea-files').put({
         source: file.name,
-        name: file.name.replace(/\\.(mq5|ex5)$/i, ''),
+        name: file.name.replace(/\.(mq5|ex5)$/i, ''),
         size: file.size,
         lastModified: file.lastModified,
         file
@@ -369,7 +369,7 @@ $('#reset-default-ea').addEventListener('click', resetToDefaultEA);
 $('#ea-file').addEventListener('change', async () => {
   const file = $('#ea-file').files[0];
   if (!file) return;
-  if (!/\\.(mq5|ex5)$/i.test(file.name)) {
+  if (!/\.(mq5|ex5)$/i.test(file.name)) {
     toast('Pilih file EA .mq5 atau .ex5.', 'error');
     $('#ea-file').value = '';
     return;
@@ -377,7 +377,7 @@ $('#ea-file').addEventListener('change', async () => {
   try {
     await saveCustomEAFile(file);
     const info = {
-      name: file.name.replace(/\\.(mq5|ex5)$/i, ''),
+      name: file.name.replace(/\.(mq5|ex5)$/i, ''),
       version: 'Custom',
       source: file.name,
       size: file.size,
