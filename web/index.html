@@ -11,22 +11,87 @@
 <article class="panel history-tools"><div><label>TIMEFRAME</label><select id="history-timeframe"><option value="m5">M5 · 5 minutes</option><option value="d1">D1 · Daily</option></select></div><div><label>PRICE SIDE</label><div class="segmented"><button class="selected" data-side="bid">BID</button><button data-side="ask">ASK</button><button data-side="mid">MID</button></div></div><div><label>DATA COVERAGE</label><b>5 years · UTC</b></div><div class="tool-actions"><button class="btn" id="refresh-history">↻ Refresh</button><button class="btn gold" id="download-history">↓ Download CSV</button></div></article>
 <article class="panel history-panel"><div class="panel-top"><div><b id="history-title">XAUUSD · M5 · BID</b><span>Historical OHLC from Dukascopy</span></div><small id="history-state">Checking files…</small></div><div class="chart-holder tall"><div id="history-chart" class="chart"></div><div id="history-empty" class="chart-empty"><b>Au</b><strong>Dataset sedang diproses</strong><span>GitHub Actions mengunduh M5 dan D1 bid/ask untuk lima tahun.</span></div></div><div class="chart-foot"><span id="history-count">0 candles loaded</span><span>UTC · OHLC · Dukascopy</span></div></article>
 <div class="section-head gap-top"><div><small class="eyebrow">AVAILABLE DATASETS</small><h2>Download archive</h2></div></div><div class="dataset-grid"><article class="panel dataset"><div><b class="tag">M5</b><small id="m5-status">PENDING</small></div><h3>5-minute candles</h3><p>Resolusi utama untuk riset scalping dan intraday. Bid dan ask tersedia terpisah.</p><footer>2021-12-17 → latest · UTC</footer><button data-file="m5-bid">Download BID ↓</button><button data-file="m5-ask">Download ASK ↓</button></article><article class="panel dataset"><div><b class="tag blue">D1</b><small id="d1-status">PENDING</small></div><h3>Daily candles</h3><p>Resolusi harian untuk analisis tren jangka panjang dan pemeriksaan lima tahun.</p><footer>2021-12-17 → latest · UTC</footer><button data-file="d1-bid">Download BID ↓</button><button data-file="d1-ask">Download ASK ↓</button></article></div><div class="notice">ⓘ　Arsip ini berupa candle OHLC bid/ask, bukan tick-by-tick. Urutan harga intrabar tidak diketahui; backtest final untuk EA sensitif terhadap urutan tick tetap membutuhkan tick data.</div></section>
-<section class="page" id="page-backtest"><div class="page-head"><div><small class="eyebrow">STRATEGY TESTER WORKSPACE</small><h1>EA <span>Backtest</span></h1><p>Konfigurasikan data, biaya transaksi, risiko, dan seluruh parameter pengujian.</p></div><span class="date-pill">TEST CONFIGURATION</span></div>
-<form id="backtest-form"><div class="form-layout"><div class="form-main">
-<article class="panel form-panel"><div class="form-title"><i>01</i><div><b>EA & strategy</b><span>Identitas EA dan mesin simulasi yang digunakan.</span></div></div><div class="fields two"><div><label>EA / STRATEGY NAME</label><input id="ea-name" value="XAU Grid Stop Scalper" required></div><div><label>VERSION</label><input id="ea-version" value="1.10"></div><div><label>BACKTEST ADAPTER</label><select id="strategy-engine"><option value="grid">Rolling Grid Stop · v1.10 (OHLC approximation)</option><option value="custom" disabled>Custom MQ5 · Native MT5 runner (not connected)</option></select></div><div><label>EA SOURCE FILE (.MQ5)</label><input id="ea-file" type="file" accept=".mq5,.mqh"><small id="ea-file-name">Opsional, metadata source saja.</small></div></div></article>
-<article class="panel form-panel"><div class="form-title"><i>02</i><div><b>Historical dataset</b><span>Instrumen, rentang tanggal, resolusi data.</span></div></div><div class="fields three"><div><label>SYMBOL</label><select id="bt-symbol"><option>XAUUSD</option></select></div><div><label>TIMEFRAME</label><select id="bt-timeframe"><option value="m5">M5 · 5-minute</option><option value="d1">D1 · Daily</option></select></div><div><label>EXECUTION PRICES</label><select id="bt-price-mode"><option value="bidask">Bid + Ask OHLC</option><option value="mid">Mid-price reference</option></select></div><div><label>START DATE</label><input id="bt-from" type="date" value="2021-12-17" required></div><div><label>END DATE</label><input id="bt-to" type="date" value="2026-12-17" required></div><div><label>DATA SOURCE</label><select id="bt-source"><option value="dukascopy">Dukascopy historical</option><option value="upload">Imported CSV (coming next)</option></select></div></div><div class="inline-note" id="dataset-note">M5 bid/ask historical archive. Candle model; not tick-accurate execution.</div></article>
-<article class="panel form-panel"><div class="form-title"><i>03</i><div><b>Account & position sizing</b><span>Modal, leverage, mode akun, dan batas eksposur.</span></div></div><div class="fields three">
-<div><label>INITIAL DEPOSIT (USD)</label><input id="balance" type="number" min="1" step=".01" value="1000"></div><div><label>CURRENCY</label><select id="currency"><option>USD</option></select></div><div><label>LEVERAGE</label><select id="leverage"><option value="30">1:30</option><option value="50">1:50</option><option value="100" selected>1:100</option><option value="200">1:200</option><option value="500">1:500</option><option value="1000">1:1000</option></select></div>
-<div><label>ACCOUNT MODE</label><select id="account-mode"><option value="hedging" selected>Hedging</option><option value="netting">Netting</option></select></div><div><label>LOT SIZING</label><select id="lot-mode"><option value="fixed" selected>Fixed lot</option><option value="risk">Risk % per entry (reference)</option></select></div><div><label>FIXED LOT SIZE</label><input id="lot" type="number" min=".01" step=".01" value=".01"></div>
-<div><label>RISK PER TRADE (%)</label><input id="risk" type="number" min=".1" max="10" step=".1" value="1"></div><div><label>MAX GROSS LOTS (0=OFF)</label><input id="max-lots" type="number" min="0" step=".01" value=".30"></div><div><label>MAX OPEN POSITIONS (0=OFF)</label><input id="max-positions" type="number" min="0" step="1" value="30"></div>
-<div><label>CONTRACT SIZE (OZ / LOT)</label><input id="contract" type="number" min="1" value="100"></div><div><label>POINT SIZE</label><input id="point" type="number" min=".00001" step=".00001" value=".01"></div><div><label>PIP SIZE (PRICE)</label><input id="pip" type="number" min=".00001" step=".00001" value=".10"></div></div></article>
-<article class="panel form-panel"><div class="form-title"><i>04</i><div><b>Trading costs & execution</b><span>Spread, komisi, swap, slippage, margin warning.</span></div></div><div class="fields three">
-<div><label>COMMISSION / LOT / SIDE (USD)</label><input id="commission" type="number" min="0" step=".01" value="0"></div><div><label>SLIPPAGE (PRICE USD)</label><input id="slippage" type="number" min="0" step=".01" value="0"></div><div><label>MAX SPREAD FILTER (USD, 0=OFF)</label><input id="max-spread" type="number" min="0" step=".01" value="0"></div>
-<div><label>SWAP LONG / LOT / NIGHT</label><input id="swap-long" type="number" step=".01" value="0"></div><div><label>SWAP SHORT / LOT / NIGHT</label><input id="swap-short" type="number" step=".01" value="0"></div><div><label>MARGIN WARNING LEVEL (%)</label><input id="margin-level" type="number" min="0" value="100"></div></div><div class="inline-note">Margin warning adalah estimasi contract size / leverage, bukan aturan margin atau stop-out broker.</div></article>
-<article class="panel form-panel"><div class="form-title"><i>05</i><div><b>Strategy parameters & protection</b><span>Parameter strategi, batas kerugian, dan akhir pengujian.</span></div></div><div class="fields three">
-<div><label>GRID LEVELS / SIDE</label><input id="levels" type="number" min="1" max="50" value="5"></div><div><label>GRID STEP (USD)</label><input id="step" type="number" min=".01" step=".01" value="1"></div><div><label>STOP LOSS / POSITION (USD, 0=OFF)</label><input id="sl" type="number" min="0" step=".01" value="0"></div><div><label>TAKE PROFIT / POSITION (USD, 0=OFF)</label><input id="tp" type="number" min="0" step=".01" value="0"></div><div><label>MAX EQUITY DD STOP (%)</label><input id="dd-stop" type="number" min="0" max="100" step=".5" value="0"></div><div><label>OPEN POSITIONS AT END</label><select id="close-end"><option value="mark" selected>Mark to market</option><option value="close">Force close</option></select></div></div><div class="full-field"><label>CUSTOM EA INPUTS / NOTES (JSON OR TEXT)</label><textarea id="custom-inputs" rows="4">{ "InpLot": 0.01, "InpLevels": 5, "InpPipSizePrice": 0.10, "InpDistancePips": 10 }</textarea></div></article>
-<div class="form-actions"><span>Konfigurasi dan hasil disimpan lokal di browser ini.</span><button type="button" class="btn" id="export-config">↓ Export config JSON</button><button type="submit" class="btn gold" id="run-backtest">▶ Run backtest</button></div></div>
-<aside class="aside-stack"><article class="panel summary"><small class="eyebrow">TEST READINESS</small><div class="score"><b id="readiness-number">--</b><span id="readiness-state">Checking data</span></div><div class="progress"><i id="readiness-fill"></i></div><ul><li id="ready-data">○ Historical data loaded</li><li id="ready-params">○ Parameters validated</li><li id="ready-ea">○ Strategy adapter selected</li></ul></article><article class="panel summary"><small class="eyebrow">CURRENT CONFIGURATION</small><div class="config-line"><span>Instrument</span><b>XAUUSD</b></div><div class="config-line"><span>Dataset</span><b id="aside-dataset">M5 · Dukascopy</b></div><div class="config-line"><span>Initial balance</span><b id="aside-balance">$1,000</b></div><div class="config-line"><span>Leverage</span><b id="aside-leverage">1:100</b></div><div class="config-line"><span>Lot</span><b id="aside-lot">0.01</b></div><div class="config-line"><span>Account</span><b id="aside-account">Hedging</b></div></article><article class="warning"><b>!</b><div><strong>Simulation limitation</strong><p>Adapter Grid Stop menggunakan OHLC bar-based. Bukan kompilasi MQ5 dan bukan MT5 Strategy Tester native.</p></div></article></aside></div></form></section>
+<section class="page" id="page-backtest">
+<div class="page-head"><div><small class="eyebrow">STRATEGY TESTER WORKSPACE</small><h1>EA <span>Backtest</span></h1><p>Pilih modal, lalu jalankan pengujian dengan preset otomatis.</p></div><span class="date-pill">ONE-CLICK TEST</span></div>
+<form id="backtest-form">
+  <div class="quick-backtest-wrap">
+    <article class="panel quick-backtest-card">
+      <small class="eyebrow">XAUUSD · AUTOMATIC TEST PRESET</small>
+      <h2>Mulai Backtest</h2>
+      <p class="quick-intro">Pengaturan teknis sudah ditentukan. Tidak perlu mengisi parameter satu per satu.</p>
+      <div class="quick-ea-row">
+        <div>
+          <label>EA YANG TERSEDIA UNTUK DIUJI</label>
+          <strong>XAU Grid Stop Scalper</strong>
+          <small>Versi 1.10 · Browser OHLC adapter</small>
+        </div>
+        <span class="tag">READY</span>
+      </div>
+      <div class="quick-settings-row">
+        <div class="quick-balance">
+          <label for="balance">MODAL AWAL (USD)</label>
+          <div class="quick-balance-input"><span>$</span><input id="balance" type="number" min="1" step=".01" value="1000" required></div>
+        </div>
+        <div class="quick-setting">
+          <label>INSTRUMEN</label>
+          <strong>XAUUSD</strong>
+          <small>Gold vs US Dollar</small>
+        </div>
+        <div class="quick-setting">
+          <label>PERIODE DATA</label>
+          <strong>5 Tahun</strong>
+          <small>M5 · BID / ASK</small>
+        </div>
+      </div>
+      <div class="quick-preset-note"><b>Preset otomatis:</b> leverage 1:100, hedging, fixed lot 0.01, biaya transaksi default, dan pengelolaan posisi standar. Konfigurasi lengkap ikut disimpan bersama hasil pengujian.</div>
+      <button type="submit" class="btn gold quick-run" id="run-backtest">▶ &nbsp; Run Backtest</button>
+      <p class="quick-engine-note">Catatan: mesin browser saat ini hanya menjalankan adapter XAU Grid Stop Scalper dengan pendekatan candle OHLC. File MQ5 lain belum dieksekusi sebagai EA native MT5.</p>
+    </article>
+  </div>
+
+  <div class="internal-backtest-preset" hidden>
+    <input id="ea-name" value="XAU Grid Stop Scalper">
+    <input id="ea-version" value="1.10">
+    <select id="strategy-engine"><option value="grid" selected>Rolling Grid Stop v1.10</option></select>
+    <input id="ea-file" type="file" accept=".mq5,.mqh">
+    <span id="ea-file-name">Internal preset</span>
+    <input id="bt-symbol" value="XAUUSD">
+    <select id="bt-timeframe"><option value="m5" selected>M5</option><option value="d1">D1</option></select>
+    <select id="bt-price-mode"><option value="bidask" selected>Bid + Ask OHLC</option><option value="mid">Mid</option></select>
+    <input id="bt-from" type="date" value="2021-12-17">
+    <input id="bt-to" type="date" value="2026-12-17">
+    <select id="bt-source"><option value="dukascopy" selected>Dukascopy</option></select>
+    <input id="currency" value="USD">
+    <select id="leverage"><option value="100" selected>1:100</option></select>
+    <select id="account-mode"><option value="hedging" selected>Hedging</option></select>
+    <select id="lot-mode"><option value="fixed" selected>Fixed lot</option></select>
+    <input id="lot" type="number" value="0.01">
+    <input id="risk" type="number" value="1">
+    <input id="max-lots" type="number" value="0.30">
+    <input id="max-positions" type="number" value="30">
+    <input id="contract" type="number" value="100">
+    <input id="point" type="number" value="0.01">
+    <input id="pip" type="number" value="0.10">
+    <input id="commission" type="number" value="0">
+    <input id="slippage" type="number" value="0">
+    <input id="max-spread" type="number" value="0">
+    <input id="swap-long" type="number" value="0">
+    <input id="swap-short" type="number" value="0">
+    <input id="margin-level" type="number" value="100">
+    <input id="levels" type="number" value="5">
+    <input id="step" type="number" value="1">
+    <input id="sl" type="number" value="0">
+    <input id="tp" type="number" value="0">
+    <input id="dd-stop" type="number" value="0">
+    <select id="close-end"><option value="mark" selected>Mark to market</option><option value="close">Force close</option></select>
+    <textarea id="custom-inputs">{ "InpLot": 0.01, "InpLevels": 5, "InpPipSizePrice": 0.10, "InpDistancePips": 10 }</textarea>
+    <button type="button" id="export-config">Export config</button>
+    <div id="readiness-number"></div><div id="readiness-state"></div><div id="readiness-fill"></div>
+    <div id="ready-data"></div><div id="ready-params"></div><div id="ready-ea"></div>
+    <div id="aside-dataset"></div><div id="aside-balance"></div><div id="aside-leverage"></div><div id="aside-lot"></div><div id="aside-account"></div>
+  </div>
+</form>
+</section>
 <section class="page" id="page-library"><div class="page-head"><div><small class="eyebrow">EXPERT ADVISOR REGISTER</small><h1>EA <span>Library</span></h1><p>Daftar EA, versi, source file, dan status adapter.</p></div><button class="btn gold" id="add-ea">+ Add EA source</button></div><div id="ea-library" class="library-grid"></div><article class="panel info library-note"><small class="eyebrow">CURRENT ENGINE STATUS</small><h2>What can be tested now?</h2><p>Adapter pertama ialah Rolling Grid Stop v1.10 dengan simulasi OHLC. File MQ5 dapat dicatat di EA Library tetapi belum dikompilasi atau dieksekusi oleh browser. Semua EA MQ5 memerlukan runner Windows + MetaTrader 5 Strategy Tester dan profil broker / server yang sesuai.</p></article><input id="library-file" type="file" accept=".mq5,.mqh" hidden></section>
 <section class="page" id="page-results"><div class="page-head"><div><small class="eyebrow">PERFORMANCE ARCHIVE</small><h1>Test <span>Results</span></h1><p>Riwayat konfigurasi, metrik performa, dan log hasil pengujian.</p></div><button class="btn" id="clear-results">Clear local history</button></div><article class="panel table-wrap"><div class="panel-top"><div><b>Backtest archive</b><span>Local browser storage</span></div></div><table><thead><tr><th>TEST ID</th><th>EA / VERSION</th><th>PERIOD</th><th>TRADES</th><th>NET PROFIT</th><th>RETURN</th><th>PROFIT FACTOR</th><th>MAX DD</th><th>DATE</th></tr></thead><tbody id="results-table"><tr><td colspan="9" class="empty">Belum ada hasil pengujian.</td></tr></tbody></table></article><div id="result-detail" class="detail-grid"><article class="panel detail-placeholder"><b>Pilih hasil backtest</b><span>Ringkasan metrik, equity curve, dan trade log tampil setelah backtest.</span></article></div></section>
 <footer class="app-footer">GOLD LAB · XAUUSD EA TESTING WORKSPACE <span>Historical: Dukascopy · Live chart: TradingView / OANDA</span></footer></main></div><div id="toasts" class="toasts" aria-live="polite"></div><script src="./app.js"></script></body></html>
