@@ -8,6 +8,7 @@ const FILES = {
 };
 const S = { data: {}, side: 'bid', dash: null, hist: null, reportChart: null, last: null,
   library: read('ea-lab-library', [{ name: 'XAU Grid Stop Scalper', version: '1.10', source: 'ea/XAU_GridStop_Scalper.mq5' }]) };
+let selectedCustomEA = read('ea-lab-selected-custom-ea', null);
 
 function read(key, fallback) {
   try { return JSON.parse(localStorage.getItem(key) || 'null') || fallback; }
@@ -250,7 +251,7 @@ function value(id) { return $('#' + id).value; }
 function collectConfig() {
   return {
     ea: { name: value('ea-name').trim(), version: value('ea-version').trim(),
-      source_file: $('#ea-file').files[0] ? $('#ea-file').files[0].name : null, adapter: value('strategy-engine') },
+      source_file: $('#ea-file').files[0] ? $('#ea-file').files[0].name : (selectedCustomEA ? selectedCustomEA.source : null), adapter: value('strategy-engine') },
     market: { symbol: value('bt-symbol'), timeframe: value('bt-timeframe'), price_mode: value('bt-price-mode'),
       source: value('bt-source'), from: value('bt-from'), to: value('bt-to'), provider: 'Dukascopy', timezone: 'UTC' },
     account: { balance: num(value('balance'), 1000), currency: value('currency'), leverage: num(value('leverage'), 100),
@@ -304,10 +305,92 @@ function updateReadiness() {
   $('#' + id).addEventListener('input', updateReadiness);
   $('#' + id).addEventListener('change', updateReadiness);
 });
-$('#ea-file').addEventListener('change', () => {
+function saveCustomEAFile(file) {
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('Penyimpanan file lokal tidak didukung browser ini.'));
+      return;
+    }
+    const request = indexedDB.open('xauusd-ea-lab-files', 1);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains('ea-files')) {
+        db.createObjectStore('ea-files', { keyPath: 'source' });
+      }
+    };
+    request.onerror = () => reject(request.error || new Error('Gagal membuka penyimpanan file.'));
+    request.onsuccess = () => {
+      const db = request.result;
+      const tx = db.transaction('ea-files', 'readwrite');
+      tx.objectStore('ea-files').put({
+        source: file.name,
+        name: file.name.replace(/\\.(mq5|ex5)$/i, ''),
+        size: file.size,
+        lastModified: file.lastModified,
+        file
+      });
+      tx.oncomplete = () => { db.close(); resolve(true); };
+      tx.onerror = () => { const error = tx.error; db.close(); reject(error || new Error('Gagal menyimpan file EA.')); };
+      tx.onabort = () => { const error = tx.error; db.close(); reject(error || new Error('Penyimpanan file EA dibatalkan.')); };
+    };
+  });
+}
+function applyCustomEASelection(info, persist) {
+  selectedCustomEA = info;
+  $('#ea-name').value = info.name;
+  $('#ea-version').value = info.version || 'Custom';
+  $('#ea-file-name').textContent = info.source + ' · tersimpan di browser';
+  $('#selected-ea-name').textContent = info.name;
+  $('#selected-ea-meta').textContent = (info.version || 'Custom') + ' · ' + info.source + ' · local storage';
+  $('#selected-ea-status').textContent = 'CUSTOM · LOCAL';
+  $('#custom-ea-message').textContent = 'File tersimpan di browser ini, bukan di server. Mesin backtest belum dapat menjalankan file MQ5/EX5; hubungkan runner MT5 native untuk menguji EA custom.';
+  $('#run-backtest').disabled = true;
+  $('#run-backtest').textContent = 'Custom EA · MT5 runner diperlukan';
+  $('#reset-default-ea').hidden = false;
+  if (persist) write('ea-lab-selected-custom-ea', info);
+}
+function resetToDefaultEA() {
+  selectedCustomEA = null;
+  localStorage.removeItem('ea-lab-selected-custom-ea');
+  $('#ea-name').value = 'XAU Grid Stop Scalper';
+  $('#ea-version').value = '1.10';
+  $('#ea-file').value = '';
+  $('#ea-file-name').textContent = 'Internal preset';
+  $('#selected-ea-name').textContent = 'XAU Grid Stop Scalper';
+  $('#selected-ea-meta').textContent = 'Versi 1.10 · Browser OHLC adapter';
+  $('#selected-ea-status').textContent = 'READY';
+  $('#custom-ea-message').textContent = 'File .mq5 atau .ex5 akan disimpan di browser ini. Pengujian custom EA membutuhkan runner MT5 native.';
+  $('#run-backtest').disabled = false;
+  $('#run-backtest').textContent = '▶  Run Backtest';
+  $('#reset-default-ea').hidden = true;
+}
+$('#upload-custom-ea').addEventListener('click', () => $('#ea-file').click());
+$('#reset-default-ea').addEventListener('click', resetToDefaultEA);
+$('#ea-file').addEventListener('change', async () => {
   const file = $('#ea-file').files[0];
-  $('#ea-file-name').textContent = file ? file.name + ' · local selection only' : 'Opsional, metadata source saja.';
-  if (file) toast('File dipilih; belum dikompilasi MQ5.', 'success');
+  if (!file) return;
+  if (!/\\.(mq5|ex5)$/i.test(file.name)) {
+    toast('Pilih file EA .mq5 atau .ex5.', 'error');
+    $('#ea-file').value = '';
+    return;
+  }
+  try {
+    await saveCustomEAFile(file);
+    const info = {
+      name: file.name.replace(/\\.(mq5|ex5)$/i, ''),
+      version: 'Custom',
+      source: file.name,
+      size: file.size,
+      lastModified: file.lastModified
+    };
+    addLibraryFile(file);
+    applyCustomEASelection(info, true);
+    $('#ea-file').value = '';
+    toast(file.name + ' tersimpan di browser. Runner MT5 native belum terhubung.', 'success');
+  } catch (error) {
+    $('#ea-file').value = '';
+    toast(error.message || 'Gagal menyimpan file EA.', 'error');
+  }
 });
 $('#export-config').addEventListener('click', () => {
   downloadBlob(new Blob([JSON.stringify(collectConfig(), null, 2)], { type: 'application/json' }), 'xauusd-ea-test-config.json');
@@ -498,6 +581,10 @@ function showReport(result) {
 }
 $('#backtest-form').addEventListener('submit', async event => {
   event.preventDefault();
+  if (selectedCustomEA) {
+    toast('File custom sudah tersimpan, tetapi belum dapat dieksekusi. Backtest custom memerlukan runner MetaTrader 5 native.', 'error');
+    return;
+  }
   const error = updateReadiness(), config = collectConfig();
   if (error) { toast(error, 'error'); return; }
   const button = $('#run-backtest');
@@ -590,5 +677,6 @@ window.addEventListener('resize', () => {
 refreshSummary();
 renderLibrary();
 initDashboardChart();
+if (selectedCustomEA) applyCustomEASelection(selectedCustomEA, false);
 updateReadiness();
 })();
