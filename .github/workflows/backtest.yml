@@ -1,49 +1,42 @@
-name: XAUUSD rolling grid tick backtest
+name: XAUUSD rolling grid — full-year 2025 tick backtest
 on:
   push:
     paths:
       - "backtest/**"
+      - "ea/**"
       - ".github/workflows/backtest.yml"
+  workflow_dispatch:
+concurrency:
+  group: xauusd-grid-backtest
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 180
+    timeout-minutes: 360
     env:
-      FROM_DATE: "2026-11-16"
-      TO_DATE: "2026-12-16"
+      PYTHONUNBUFFERED: "1"
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Download XAUUSD bid/ask ticks from Dukascopy
-        run: >-
-          npx --yes dukascopy-node
-          -i xauusd -from "$FROM_DATE" -to "$TO_DATE"
-          -t tick -f csv -dir backtest/data -fn xauusd-ticks
-          --batch-size 5 --batch-pause 1000 --retries 3 --cache
-      - name: Check downloaded ticks
-        run: test -s backtest/data/xauusd-ticks.csv
+      - name: Check Python
+        run: python --version
       - name: Unit tests
         run: python -m unittest discover -s backtest -p 'test_*.py' -v
-      - name: Run tick-level simulation
+      - name: Download and backtest complete 2025 XAUUSD tick data
         run: >-
-          python backtest/grid_sim.py backtest/data/xauusd-ticks.csv
+          python backtest/download_and_backtest.py
           --balance 1000 --lot 0.01 --levels 5
           --pip-size 0.10 --step-pips 10 --contract-size 100
           --commission 0 --slippage 0
-          --json-out backtest/results/report.json
-      - name: Render report
-        run: python backtest/render_summary.py backtest/results/report.json
       - name: Add report to Actions summary
         run: cat backtest/results/report.md >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - name: Upload report artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: xauusd-grid-backtest-report
+          name: xauusd-grid-backtest-2025-full-year
           path: backtest/results/
           if-no-files-found: error
