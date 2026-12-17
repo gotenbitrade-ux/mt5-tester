@@ -22,3 +22,10 @@
 .quick-engine-note{font-size:9px;line-height:1.6;color:#8d9aaa;margin:12px 0 0}
 .internal-backtest-preset{display:none!important}
 @media(max-width:650px){.quick-backtest-wrap{margin:8px 0 22px}.quick-backtest-card{padding:18px}.quick-settings-row{grid-template-columns:1fr 1fr}.quick-balance{grid-column:1/-1}.quick-ea-row strong{font-size:12px}}
+
+/* Custom EA upload control inside the Backtest page */
+.quick-ea-current{display:grid;gap:4px;min-width:0}
+.quick-ea-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.quick-upload-note{font-size:9px;color:var(--muted);margin:8px 0 0;line-height:1.5}
+#reset-default-ea[hidden]{display:none}
+@media(max-width:650px){.quick-ea-row{align-items:flex-start;flex-direction:column}.quick-ea-actions{justify-content:flex-start;width:100%}.quick-ea-actions .btn{flex:1}}
