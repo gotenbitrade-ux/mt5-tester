@@ -35,3 +35,7 @@ Custom MQ5 files can be registered in the local EA Library, but the static brows
 ## Data resolution
 
 Five years of tick-by-tick bid/ask data is extremely large and is not committed to Git in this first version. The five-year archive uses M5 and D1 bid/ask candle data. Use real tick data for shorter test windows when exact pending-order fills and intrabar sequencing matter. Verify pip size, contract size, leverage, spread, commission, swap, slippage, margin and stop-out against the intended broker.
+
+
+## Cloudflare Pages preview
+A dedicated Cloudflare Pages project named `xauusd-ea-lab` is configured for this repository. It tracks `feature/ea-testing-web` as its production branch and serves the `web` directory without a build command.
